@@ -1,11 +1,4 @@
-"""
-main.py — Entry point: train → profile → visualise.
-
-Usage:
-    python main.py                  # full pipeline
-    python main.py --skip-profile   # skip profiler (saves time)
-    python main.py --skip-sweep     # skip weight sweep (faster training)
-"""
+# Entry point: train → profile → visualise
 
 import argparse
 from pathlib import Path
@@ -39,9 +32,6 @@ def main() -> None:
 
     print(f"\nUsing device: {device}")
 
-    # ------------------------------------------------------------------
-    # Step 1: Train
-    # ------------------------------------------------------------------
     print("\n[1/3] Training PINN ...")
     model, history, sweep_results = train_and_save(
         output_dir=OUTPUT_DIR,
@@ -49,18 +39,12 @@ def main() -> None:
         run_sweep=not args.skip_sweep,
     )
 
-    # ------------------------------------------------------------------
-    # Step 2: Profile
-    # ------------------------------------------------------------------
     if not args.skip_profile:
         print("\n[2/3] Profiling ...")
         run_profile(output_dir=OUTPUT_DIR)
     else:
         print("\n[2/3] Profiling skipped.")
 
-    # ------------------------------------------------------------------
-    # Step 3: Visualise
-    # ------------------------------------------------------------------
     print("\n[3/3] Generating plots ...")
     visualise_all(
         model_path=OUTPUT_DIR / "model.pt",
