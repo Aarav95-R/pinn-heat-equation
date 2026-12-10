@@ -4,6 +4,16 @@ A **Physics-Informed Neural Network** (PINN) that solves the 1D heat equation us
 
 ---
 
+## Results
+
+The trained network matches the analytical solution to a **relative L2 error of 1.5 × 10⁻⁴** (max absolute error 3.8 × 10⁻⁴), measured on a 201 × 201 grid over x, t ∈ [0, 1] using the saved model in `outputs/model.pt`.
+
+| PINN solution vs analytical | Absolute error |
+|---|---|
+| ![Solution heatmaps](outputs/figures/plot1_solution_heatmaps.png) | ![Error heatmap](outputs/figures/plot2_error_heatmap.png) |
+
+---
+
 ## The PDE
 
 ```
@@ -109,11 +119,19 @@ L = w_data · L_data  +  w_residual · L_residual
 
 ## Weight sweep
 
-Five independent training runs with `w_residual ∈ {0.01, 0.1, 1.0, 10.0, 100.0}` and `w_data = 1.0` fixed reveal the numerical instability landscape:
+Five independent training runs with `w_residual ∈ {0.01, 0.1, 1.0, 10.0, 100.0}` and `w_data = 1.0` fixed show how the balance between the two loss terms changes what the network learns:
 
-- **w_residual too small** → PDE constraint nearly ignored; good data fit but poor physics.
-- **w_residual too large** → PDE gradient dominates; optimiser sees exploding gradient norms and diverges or stagnates.
-- **w_residual ≈ 1.0** → balanced gradient magnitudes; best overall convergence.
+| `w_residual` | Final total loss | Data loss | Residual loss |
+|---:|---:|---:|---:|
+| 0.01 | 1.06e-06 | 4.69e-07 | 5.93e-05 |
+| 0.1 | 8.58e-07 | 2.71e-07 | 5.87e-06 |
+| 1.0 | 2.95e-07 | 3.30e-08 | 2.62e-07 |
+| **10.0** | **1.66e-07** | **9.43e-09** | 1.56e-08 |
+| 100.0 | 3.90e-07 | 1.71e-07 | **2.19e-09** |
+
+- **Small `w_residual` (0.01–0.1)**: the PDE constraint is under-weighted, so the residual stays two to four orders of magnitude higher.
+- **Large `w_residual` (100)**: the residual is driven lowest, but the boundary and initial-condition fit gets worse: the optimiser trades data fit for physics.
+- **`w_residual` = 10** gave the lowest total and data loss in this sweep, with 1.0 close behind. The canonical run uses 1.0. (Losses are not directly comparable across weights, since the weights change the objective; the error against the analytical solution is the fairer comparison.)
 
 Results are logged to `outputs/weight_sweep_results.json` and visualised in Plot 5.
 
